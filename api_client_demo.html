@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Client - Eaton API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .upload-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .upload-box {
+            border: 2px dashed #ccc;
+            padding: 20px;
+            text-align: center;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .upload-box.dragover {
+            border-color: #007bff;
+            background: #e7f3ff;
+        }
+        input[type="file"] {
+            margin: 10px 0;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 400px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafafa;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .user-message {
+            background: #007bff;
+            color: white;
+            margin-left: 20%;
+        }
+        .ai-message {
+            background: white;
+            border: 1px solid #ddd;
+            margin-right: 20%;
+        }
+        .chat-input {
+            display: flex;
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #ddd;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .data-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .summary-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #dee2e6;
+        }
+        .summary-card h3 {
+            margin: 0 0 10px 0;
+            color: #495057;
+        }
+        .summary-card .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .material-analysis {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .material-analysis input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 Demo Client - Eaton Data Analysis API</h1>
+    
+    <div class="container">
+        <h2>📊 Data Summary</h2>
+        <div id="dataSummary" class="data-summary">
+            <div class="summary-card">
+                <h3>Sales</h3>
+                <div class="value" id="salesStatus">❌</div>
+            </div>
+            <div class="summary-card">
+                <h3>Production</h3>
+                <div class="value" id="productionStatus">❌</div>
+            </div>
+            <div class="summary-card">
+                <h3>Reservations</h3>
+                <div class="value" id="reservationsStatus">❌</div>
+            </div>
+            <div class="summary-card">
+                <h3>Total Records</h3>
+                <div class="value" id="totalRecords">0</div>
+            </div>
+        </div>
+        <button onclick="loadDataSummary()">🔄 Refresh Summary</button>
+    </div>
+
+    <div class="container">
+        <h2>📁 File Upload</h2>
+        <div class="upload-section">
+            <div class="upload-box">
+                <h3>📈 Sales (VBAP)</h3>
+                <input type="file" id="salesFile" accept=".xlsx,.xls">
+                <br>
+                <button onclick="uploadFile('sales')">Upload Sales File</button>
+            </div>
+            <div class="upload-box">
+                <h3>🏭 Production (AFKO)</h3>
+                <input type="file" id="productionFile" accept=".xlsx,.xls">
+                <br>
+                <button onclick="uploadFile('production')">Upload Production File</button>
+            </div>
+            <div class="upload-box">
+                <h3>📋 Reservations (RESB)</h3>
+                <input type="file" id="reservationsFile" accept=".xlsx,.xls">
+                <br>
+                <button onclick="uploadFile('reservations')">Upload Reservations File</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>🤖 AI Chat</h2>
+        <div class="chat-container">
+            <div class="chat-messages" id="chatMessages">
+                <div class="message ai-message">
+                    Hello! I'm your SAP data analysis assistant. You can ask me about the data you've loaded. For example:
+                    <ul>
+                        <li>What are the materials with the highest sales volume?</li>
+                        <li>Are there production delays that could affect reservations?</li>
+                        <li>What patterns do you see in the supply chain data?</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="chatInput" placeholder="Type your question here..." onkeypress="handleChatKeyPress(event)">
+                <button onclick="sendMessage()">📤 Send</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>🔍 Material Analysis</h2>
+        <div class="material-analysis">
+            <input type="text" id="materialCode" placeholder="Material code (e.g.: MAT001, 12345)">
+            <button onclick="analyzeMaterial()">🔬 Analyze Material</button>
+        </div>
+        <div id="materialResults"></div>
+    </div>
+
+    <div class="container">
+        <h2>🛠️ Utilities</h2>
+        <button onclick="clearAllData()">🗑️ Clear All Data</button>
+        <button onclick="checkHealth()">💚 Check API Health</button>
+    </div>
+
+    <div id="status"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+            setTimeout(() => {
+                statusDiv.innerHTML = '';
+            }, 5000);
+        }
+
+        async function loadDataSummary() {
+            try {
+                const response = await fetch(`${API_BASE}/data-summary`);
+                const data = await response.json();
+                
+                document.getElementById('salesStatus').textContent = data.sales_loaded ? '✅' : '❌';
+                document.getElementById('productionStatus').textContent = data.production_loaded ? '✅' : '❌';
+                document.getElementById('reservationsStatus').textContent = data.reservations_loaded ? '✅' : '❌';
+                document.getElementById('totalRecords').textContent = data.total_records.toLocaleString();
+                
+            } catch (error) {
+                showStatus('Error loading data summary: ' + error.message, 'error');
+            }
+        }
+
+        async function uploadFile(type) {
+            const fileInput = document.getElementById(`${type}File`);
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showStatus('Please select a file first', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                showStatus('Uploading file...', 'info');
+                const response = await fetch(`${API_BASE}/upload/${type}`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showStatus(`✅ ${result.message} - ${result.rows} rows, ${result.columns} columns`, 'success');
+                    loadDataSummary();
+                } else {
+                    showStatus(`❌ Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showStatus('Error uploading file: ' + error.message, 'error');
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            // Add user message to chat
+            addMessageToChat(message, 'user');
+            input.value = '';
+
+            try {
+                showStatus('Querying AI...', 'info');
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    addMessageToChat(result.response, 'ai');
+                    showStatus('', '');
+                } else {
+                    addMessageToChat(`Error: ${result.detail}`, 'ai');
+                    showStatus(`❌ Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                addMessageToChat('Connection error: ' + error.message, 'ai');
+                showStatus('Connection error: ' + error.message, 'error');
+            }
+        }
+
+        function addMessageToChat(message, sender) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            messageDiv.innerHTML = message.replace(/\n/g, '<br>');
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function handleChatKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        async function analyzeMaterial() {
+            const materialCode = document.getElementById('materialCode').value.trim();
+            
+            if (!materialCode) {
+                showStatus('Please enter a material code', 'error');
+                return;
+            }
+
+            try {
+                showStatus('Analyzing material...', 'info');
+                const response = await fetch(`${API_BASE}/analyze/material`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ material_code: materialCode })
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    displayMaterialResults(result);
+                    showStatus('Analysis completed', 'success');
+                } else {
+                    showStatus(`❌ Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showStatus('Error analyzing material: ' + error.message, 'error');
+            }
+        }
+
+        function displayMaterialResults(result) {
+            const resultsDiv = document.getElementById('materialResults');
+            resultsDiv.innerHTML = `
+                <div class="container">
+                    <h3>📊 Results for Material: ${result.material_code}</h3>
+                    <div class="data-summary">
+                        <div class="summary-card">
+                            <h4>Sales</h4>
+                            <div class="value">${result.analysis_summary.sales_records}</div>
+                        </div>
+                        <div class="summary-card">
+                            <h4>Production</h4>
+                            <div class="value">${result.analysis_summary.production_records}</div>
+                        </div>
+                        <div class="summary-card">
+                            <h4>Reservations</h4>
+                            <div class="value">${result.analysis_summary.reservations_records}</div>
+                        </div>
+                    </div>
+                    <h4>🤖 AI Analysis:</h4>
+                    <pre>${result.ai_analysis}</pre>
+                </div>
+            `;
+        }
+
+        async function clearAllData() {
+            if (!confirm('Are you sure you want to delete all loaded data?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/data/clear`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showStatus('✅ ' + result.message, 'success');
+                    loadDataSummary();
+                    document.getElementById('materialResults').innerHTML = '';
+                    document.getElementById('chatMessages').innerHTML = `
+                        <div class="message ai-message">
+                            Data cleared. Please upload new files to continue with the analysis.
+                        </div>
+                    `;
+                } else {
+                    showStatus(`❌ Error: ${result.detail}`, 'error');
+                }
+            } catch (error) {
+                showStatus('Error clearing data: ' + error.message, 'error');
+            }
+        }
+
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showStatus(`✅ API working correctly. GenAI Hub: ${result.genai_hub_connected ? 'Connected' : 'Disconnected'}`, 'success');
+                } else {
+                    showStatus('❌ Error checking API health', 'error');
+                }
+            } catch (error) {
+                showStatus('❌ Cannot connect to API. Is it running on http://localhost:8000?', 'error');
+            }
+        }
+
+        // Load data summary on page load
+        window.onload = function() {
+            loadDataSummary();
+            checkHealth();
+        };
+    </script>
+</body>
+</html>
